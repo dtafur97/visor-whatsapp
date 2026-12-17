@@ -1,0 +1,10 @@
+# Nunca subir exportaciones reales de chats
+*.zip
+*.txt
+!tests/fixtures/*.txt
+
+node_modules/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

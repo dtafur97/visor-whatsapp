@@ -1,0 +1,10 @@
+{
+  "name": "visor-whatsapp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Visor local de exportaciones de chats de WhatsApp (.zip / .txt). Todo se procesa en el navegador.",
+  "scripts": {
+    "test": "node --test tests/"
+  },
+  "license": "MIT"
+}
