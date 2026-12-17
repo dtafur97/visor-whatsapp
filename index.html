@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="Visor local de exportaciones de chats de WhatsApp. Todo se procesa en tu navegador.">
+  <title>Visor de chats</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2300a884'/%3E%3Cpath d='M18 11.5a5.6 5.6 0 0 1-.6 2.5 5.7 5.7 0 0 1-5 3.1 5.6 5.6 0 0 1-2.6-.6L6 18l1.3-3.8a5.6 5.6 0 0 1-.6-2.5 5.7 5.7 0 0 1 3.1-5 5.6 5.6 0 0 1 2.6-.7h.3a5.7 5.7 0 0 1 5.3 5.3z' fill='none' stroke='white' stroke-width='1.6' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="css/styles.css">
+  <script>
+    // Aplica el tema antes de pintar para evitar parpadeo.
+    try {
+      var t = localStorage.getItem('visor:theme');
+      if (t) document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- Lista de chats -->
+    <aside class="sidebar" aria-label="Chats abiertos">
+      <header class="side-head">
+        <div class="brand"><span class="brand-logo" data-icon="logo"></span><span>Chats</span></div>
+        <div class="head-actions">
+          <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema"><span data-icon="moon"></span></button>
+          <button type="button" class="icon-btn" id="btnAdd" aria-label="Abrir exportación" title="Abrir exportación (.zip o .txt)"><span data-icon="plus"></span></button>
+        </div>
+      </header>
+      <div class="side-search">
+        <span data-icon="search"></span>
+        <input type="search" id="chatFilter" placeholder="Buscar un chat" aria-label="Buscar un chat" autocomplete="off">
+      </div>
+      <ul class="chat-list" id="chatList"></ul>
+      <p class="side-empty" id="sideEmpty">Todavía no abriste ningún chat.</p>
+      <footer class="side-foot"><span data-icon="lock"></span> Tus chats no salen de este dispositivo</footer>
+    </aside>
+
+    <main class="pane">
+      <!-- Pantalla de bienvenida -->
+      <section class="welcome" id="welcome">
+        <div class="welcome-card">
+          <div class="welcome-logo" data-icon="logo"></div>
+          <h1>Visor de chats</h1>
+          <p class="lead">Abre la exportación de un chat de WhatsApp y léela cómodamente, con fotos, audios y videos.</p>
+
+          <label class="dropzone" for="fileInput">
+            <span class="dz-icon" data-icon="upload"></span>
+            <strong>Arrastra aquí tu archivo .zip</strong>
+            <span>o haz clic para elegirlo (también acepta .txt)</span>
+          </label>
+          <button type="button" class="link-btn" id="btnDemo">Probar con un chat de ejemplo</button>
+
+          <details class="howto">
+            <summary>¿Cómo exporto un chat en Android?</summary>
+            <ol>
+              <li>Abre el chat o grupo en WhatsApp.</li>
+              <li>Toca <b>⋮</b> (arriba a la derecha) → <b>Más</b> → <b>Exportar chat</b>.</li>
+              <li>Elige <b>Incluir archivos</b> si quieres ver fotos, audios y videos.</li>
+              <li>Guarda o envíate el <b>.zip</b> (Drive, correo, etc.) y ábrelo aquí.</li>
+            </ol>
+          </details>
+
+          <p class="privacy"><span data-icon="lock"></span> Todo se procesa en tu navegador. Nada se sube a internet.</p>
+        </div>
+      </section>
+
+      <!-- Chat abierto -->
+      <section class="chat" id="chat" hidden>
+        <header class="chat-head">
+          <button type="button" class="icon-btn back" id="btnBack" aria-label="Volver a la lista"><span data-icon="back"></span></button>
+          <button type="button" class="chat-id" id="btnTitle" aria-label="Ver información del chat">
+            <span class="avatar" id="chatAvatar"></span>
+            <span class="chat-id-text">
+              <strong id="chatTitle"></strong>
+              <small id="chatSub"></small>
+            </span>
+          </button>
+          <label class="me-picker" title="Tus mensajes aparecen a la derecha">
+            <span>Yo soy</span>
+            <select id="meSelect"></select>
+          </label>
+          <button type="button" class="icon-btn" id="btnDate" popovertarget="datePop" aria-label="Ir a una fecha" title="Ir a una fecha"><span data-icon="calendar"></span></button>
+          <button type="button" class="icon-btn" id="btnSearch" aria-label="Buscar en el chat" title="Buscar (Ctrl+F)"><span data-icon="search"></span></button>
+          <button type="button" class="icon-btn" id="btnInfo" aria-label="Información del chat" title="Información"><span data-icon="info"></span></button>
+        </header>
+
+        <div class="search-bar" id="searchBar" hidden>
+          <span data-icon="search"></span>
+          <input type="search" id="searchInput" placeholder="Buscar mensajes…" aria-label="Buscar mensajes" autocomplete="off">
+          <span class="search-count" id="searchCount" aria-live="polite"></span>
+          <button type="button" class="icon-btn sm" id="searchPrev" aria-label="Resultado anterior" title="Anterior (Enter)"><span data-icon="up"></span></button>
+          <button type="button" class="icon-btn sm" id="searchNext" aria-label="Resultado siguiente" title="Siguiente (Shift+Enter)"><span data-icon="down"></span></button>
+          <button type="button" class="icon-btn sm" id="searchClose" aria-label="Cerrar búsqueda"><span data-icon="close"></span></button>
+        </div>
+
+        <div class="me-banner" id="meBanner" hidden>
+          <span>¿Cuál de los participantes eres tú? Tus mensajes se mostrarán a la derecha.</span>
+          <select id="meBannerSelect" aria-label="Elige quién eres"></select>
+        </div>
+
+        <div class="messages" id="messages">
+          <div class="float-day" id="floatDay" aria-hidden="true" hidden><span></span></div>
+          <div class="msg-list" id="msgList"></div>
+        </div>
+        <button type="button" class="fab" id="btnBottom" aria-label="Ir al último mensaje" hidden><span data-icon="down"></span></button>
+      </section>
+    </main>
+
+    <!-- Panel de información -->
+    <aside class="info" id="infoPanel" aria-label="Información del chat" hidden>
+      <header class="info-head">
+        <button type="button" class="icon-btn" id="infoClose" aria-label="Cerrar información"><span data-icon="close"></span></button>
+        <span>Información del chat</span>
+      </header>
+      <div class="info-body" id="infoBody"></div>
+    </aside>
+  </div>
+
+  <!-- Ir a fecha -->
+  <div class="date-pop" id="datePop" popover>
+    <label for="dateInput">Ir a la fecha</label>
+    <input type="date" id="dateInput">
+  </div>
+
+  <!-- Visor de fotos y videos -->
+  <dialog class="viewer" id="viewer" aria-label="Visor de multimedia">
+    <header class="viewer-head">
+      <div class="viewer-who">
+        <strong id="viewerTitle"></strong>
+        <small id="viewerSub"></small>
+      </div>
+      <span class="viewer-count" id="viewerCount"></span>
+      <button type="button" class="icon-btn" id="viewerGoto" aria-label="Ir al mensaje" title="Ir al mensaje"><span data-icon="message"></span></button>
+      <button type="button" class="icon-btn" id="viewerDownload" aria-label="Descargar" title="Descargar"><span data-icon="download"></span></button>
+      <button type="button" class="icon-btn" id="viewerClose" aria-label="Cerrar" title="Cerrar (Esc)"><span data-icon="close"></span></button>
+    </header>
+    <div class="viewer-stage">
+      <button type="button" class="viewer-nav prev" id="viewerPrev" aria-label="Anterior"><span data-icon="left"></span></button>
+      <div class="viewer-media" id="viewerMedia"></div>
+      <button type="button" class="viewer-nav next" id="viewerNext" aria-label="Siguiente"><span data-icon="right"></span></button>
+    </div>
+    <p class="viewer-caption" id="viewerCaption" hidden></p>
+  </dialog>
+
+  <div class="drop-overlay" id="dropOverlay" hidden>
+    <div class="drop-box"><span data-icon="upload"></span>Suelta el archivo para abrirlo</div>
+  </div>
+  <div class="loading" id="loading" hidden>
+    <div class="spinner" aria-hidden="true"></div>
+    <p id="loadingText">Cargando…</p>
+  </div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+  <input type="file" id="fileInput" accept=".zip,.txt,application/zip,text/plain" multiple hidden>
+
+  <script src="js/zip.js"></script>
+  <script src="js/parser.js"></script>
+  <script src="js/format.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
