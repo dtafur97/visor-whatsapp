@@ -54,7 +54,7 @@
     meSelect: $('meSelect'), meBanner: $('meBanner'), meBannerSelect: $('meBannerSelect'),
     messages: $('messages'), list: $('msgList'), btnBottom: $('btnBottom'), floatDay: $('floatDay'),
     searchBar: $('searchBar'), searchInput: $('searchInput'), searchCount: $('searchCount'),
-    datePop: $('datePop'), dateInput: $('dateInput'), btnDate: $('btnDate'),
+    datePop: $('datePop'), dateInput: $('dateInput'), dateRange: $('dateRange'), btnDate: $('btnDate'),
     info: $('infoPanel'), infoBody: $('infoBody'),
     viewer: $('viewer'), viewerTitle: $('viewerTitle'), viewerSub: $('viewerSub'), viewerCount: $('viewerCount'),
     viewerMedia: $('viewerMedia'), viewerCaption: $('viewerCaption'), viewerPrev: $('viewerPrev'), viewerNext: $('viewerNext'),
@@ -375,9 +375,8 @@
       F.num(n) + ' mensajes · desde ' + F.fullDate(chat.messages[0].ts);
     fillMeSelects(chat);
 
-    const toISO = (ts) => { const d = new Date(ts); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-    els.dateInput.min = toISO(chat.messages[0].ts);
-    els.dateInput.max = toISO(chat.messages[n - 1].ts);
+    els.dateInput.min = isoDay(chat.messages[0].ts);
+    els.dateInput.max = isoDay(chat.messages[n - 1].ts);
     els.dateInput.value = '';
 
     scrollToBottom(true);
@@ -574,18 +573,27 @@
     updateFloatDay();
   }
 
-  // Muestra la fecha del primer mensaje visible (búsqueda binaria por offsetTop).
-  function updateFloatDay() {
+  // Primer elemento visible de la lista (búsqueda binaria por offsetTop), o null si está vacía.
+  function firstVisibleIndex() {
     const kids = els.list.children;
     const top = els.messages.scrollTop + 8;
     let lo = 0;
     let hi = kids.length - 1;
-    if (hi < 0) { els.floatDay.hidden = true; return; }
+    if (hi < 0) return -1;
     while (lo < hi) {
       const mid = (lo + hi) >> 1;
       const k = kids[mid];
       if (k.offsetTop + k.offsetHeight <= top) lo = mid + 1; else hi = mid;
     }
+    return lo;
+  }
+
+  // Muestra la fecha del primer mensaje visible.
+  function updateFloatDay() {
+    const kids = els.list.children;
+    const lo = firstVisibleIndex();
+    if (lo < 0) { els.floatDay.hidden = true; return; }
+    const top = els.messages.scrollTop + 8;
     const el = kids[lo];
     const next = kids[lo + 1];
     const nearDay = el.classList.contains('day') ||
@@ -933,17 +941,67 @@
 
   // ---------- Ir a fecha ----------
   const popoverSupported = typeof HTMLElement !== 'undefined' && 'popover' in HTMLElement.prototype;
-  if (!popoverSupported) {
-    els.btnDate.addEventListener('click', () => els.datePop.classList.toggle('open'));
+  // Se abre bajo la cabecera del chat, alineado a la derecha (anclaje CSS; sin él, lo coloca placeDatePop).
+  const isoDay = (ts) => {
+    const d = new Date(ts);
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  };
+  const chatHead = document.querySelector('.chat-head');
+
+  function placeDatePop() {
+    if (CSS.supports('position-area: block-end')) return;
+    const r = chatHead.getBoundingClientRect();
+    els.datePop.style.top = r.bottom + 6 + 'px';
+    els.datePop.style.right = Math.max(8, innerWidth - r.right + 8) + 'px';
+  }
+  // Al abrir: el calendario empieza en el día que se está leyendo, no en el mes actual.
+  function prepareDatePop() {
+    const chat = state.current;
+    if (!chat) return;
+    const msgs = chat.messages;
+    els.dateRange.textContent = 'Mensajes del ' + F.fullDate(msgs[0].ts) + ' al ' + F.fullDate(msgs[msgs.length - 1].ts);
+    const k = firstVisibleIndex();
+    const el = k >= 0 ? els.list.children[k] : null;
+    if (el && el.dataset.i) els.dateInput.value = isoDay(msgs[+el.dataset.i].ts);
+    placeDatePop();
+  }
+  function openDatePop() {
+    if (popoverSupported) { els.datePop.showPopover(); return; } // beforetoggle/toggle hacen el resto
+    prepareDatePop();
+    els.datePop.classList.add('open');
+    els.dateInput.focus();
   }
   function hideDatePop() {
     if (popoverSupported) { try { els.datePop.hidePopover(); } catch { /* ya cerrado */ } }
     else els.datePop.classList.remove('open');
   }
-  els.dateInput.addEventListener('change', () => {
+
+  if (popoverSupported) {
+    els.datePop.addEventListener('beforetoggle', (e) => { if (e.newState === 'open') prepareDatePop(); });
+    els.datePop.addEventListener('toggle', (e) => { if (e.newState === 'open') els.dateInput.focus(); });
+  } else {
+    els.btnDate.addEventListener('click', () => (els.datePop.classList.contains('open') ? hideDatePop() : openDatePop()));
+  }
+  $('dateClose').addEventListener('click', hideDatePop);
+
+  // Con el teclado, el campo dispara "change" en cada parte que se escribe: entonces solo se
+  // previsualiza (el chat salta, el panel sigue abierto) y Enter confirma. Con el calendario se cierra.
+  let dateTypedAt = 0;
+  els.dateInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); goToDate(true); return; }
+    dateTypedAt = Date.now();
+  });
+  els.dateInput.addEventListener('change', () => goToDate(Date.now() - dateTypedAt > 1000));
+
+  function goToDate(final) {
     const chat = state.current;
-    if (!chat || !els.dateInput.value) return;
-    const [y, mo, d] = els.dateInput.value.split('-').map(Number);
+    const v = els.dateInput.value;
+    if (!chat || !v) return;
+    if (v < els.dateInput.min || v > els.dateInput.max) {
+      if (final) toast('Elige un día entre el ' + F.fullDate(chat.messages[0].ts) + ' y el ' + F.fullDate(chat.messages[chat.messages.length - 1].ts) + '.');
+      return;
+    }
+    const [y, mo, d] = v.split('-').map(Number);
     const t = new Date(y, mo - 1, d).getTime();
     let lo = 0;
     let hi = chat.messages.length - 1;
@@ -951,8 +1009,19 @@
       const mid = (lo + hi) >> 1;
       if (chat.messages[mid].ts < t) lo = mid + 1; else hi = mid;
     }
-    hideDatePop();
+    if (final) hideDatePop();
     jumpTo(lo);
+    if (final && isoDay(chat.messages[lo].ts) !== v) {
+      toast('No hay mensajes el ' + F.fullDate(t) + '. Se muestra el ' + F.fullDate(chat.messages[lo].ts) + '.');
+    }
+  }
+
+  els.datePop.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-jump]');
+    if (!b || !state.current) return;
+    hideDatePop();
+    if (b.dataset.jump === 'start') jumpTo(0);
+    else scrollToBottom(false);
   });
 
   // ---------- Menú ⋮ (chat angosto) ----------
@@ -1038,12 +1107,8 @@
     closeMore();
     if (item.dataset.cmd === 'info') {
       if (els.info.hidden) openInfo();
-    } else if (popoverSupported) {
-      els.datePop.showPopover();
-      els.dateInput.focus();
     } else {
-      els.datePop.classList.add('open');
-      els.dateInput.focus();
+      openDatePop();
     }
   });
 

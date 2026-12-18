@@ -131,9 +131,20 @@
   </div>
 
   <!-- Ir a fecha -->
-  <div class="date-pop" id="datePop" popover>
-    <label for="dateInput">Ir a la fecha</label>
-    <input type="date" id="dateInput">
+  <div class="date-pop" id="datePop" popover role="dialog" aria-labelledby="dateTitle">
+    <div class="date-pop-head">
+      <strong id="dateTitle">Ir a una fecha</strong>
+      <button type="button" class="icon-btn sm" id="dateClose" aria-label="Cerrar"><span data-icon="close"></span></button>
+    </div>
+    <label class="date-field">
+      <span data-icon="calendar"></span>
+      <input type="date" id="dateInput" aria-labelledby="dateTitle" aria-describedby="dateRange">
+    </label>
+    <p class="date-range" id="dateRange"></p>
+    <div class="date-quick">
+      <button type="button" class="chip" data-jump="start"><span data-icon="up"></span>Primer mensaje</button>
+      <button type="button" class="chip" data-jump="end"><span data-icon="down"></span>Último mensaje</button>
+    </div>
   </div>
 
   <!-- Visor de fotos y videos -->

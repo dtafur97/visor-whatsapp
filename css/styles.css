@@ -765,19 +765,68 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 .note { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
 
 /* ============ Ir a fecha ============ */
+/* Panel bajo la cabecera del chat, alineado a su borde derecho (cerca de ⋮ o del calendario). */
 .date-pop {
   display: none;
-  padding: 14px 16px;
+  width: min(340px, calc(100vw - 16px));
+  margin: 0;
+  padding: 10px 16px 16px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--panel);
   color: var(--text);
   box-shadow: var(--shadow-lg);
 }
-.date-pop:popover-open { display: grid; gap: 8px; }
-.date-pop.open { display: grid; gap: 8px; position: fixed; inset: 0; margin: auto; width: max-content; height: max-content; z-index: 50; }
-.date-pop label { color: var(--muted); font-size: 13px; }
-.date-pop input { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.date-pop:popover-open, .date-pop.open { display: grid; gap: 10px; }
+.date-pop.open { position: fixed; inset: auto; z-index: 50; }
+.chat-head { anchor-name: --chat-head; }
+@supports (position-area: block-end) {
+  .date-pop {
+    position-anchor: --chat-head;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-inline;
+    inset: auto;
+    margin: 6px 8px 0;
+  }
+}
+@supports not (position-area: block-end) {
+  .date-pop { position: fixed; inset: auto; } /* app.js fija top y right */
+}
+.date-pop-head { display: flex; align-items: center; justify-content: space-between; margin-right: -8px; }
+.date-pop-head strong { font-size: 16px; font-weight: 600; }
+.date-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+  color: var(--muted);
+  cursor: text;
+}
+.date-field:focus-within { border-color: var(--accent); }
+.date-field input { flex: 1; min-width: 0; height: 46px; border: 0; background: none; outline: none; color: var(--text); }
+.date-range { margin: 0; color: var(--muted); font-size: 12.5px; text-wrap: pretty; }
+.date-quick { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: none;
+  color: var(--text);
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.chip svg { width: 16px; height: 16px; color: var(--muted); }
+.chip:active { background: var(--active); }
 
 /* ============ Visor ============ */
 .viewer {
@@ -886,16 +935,18 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Ancho completo (con margen) para que el aviso no quede limitado a media pantalla en el teléfono. */
 .toasts {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: calc(24px + var(--safe-bottom));
   z-index: 110;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  transform: translateX(-50%);
+  padding: 0 16px;
   pointer-events: none;
 }
 .toast {
@@ -947,6 +998,7 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   .link-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .fab:hover { color: var(--text); }
   .menu-list button:hover { background: var(--hover); }
+  .chip:hover { border-color: var(--accent); background: var(--hover); }
   .viewer-nav:not(:disabled):hover { background: rgba(255, 255, 255, 0.2); }
   .person button { font-size: 12px; }
   .person button:hover { border-color: var(--accent); color: var(--text); }
