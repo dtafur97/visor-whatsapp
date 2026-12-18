@@ -25,7 +25,8 @@ No requiere instalación ni servidor. Funciona en Chrome, Edge, Firefox y Safari
 - Panel de información: participantes, estadísticas y galería de fotos y videos.
 - Visor de fotos y videos a pantalla completa, con flechas del teclado.
 - Elección de "quién soy yo", para que tus mensajes aparezcan a la derecha. Se recuerda por chat.
-- Tema claro u oscuro y diseño adaptable a móvil.
+- Tema claro u oscuro.
+- Diseño pensado primero para móvil: el gesto Atrás del sistema vuelve del chat a la lista, se desliza para pasar de foto en el visor y los botones tienen tamaño táctil. En tablet y escritorio, la lista y el chat se ven lado a lado.
 - Varios chats abiertos a la vez.
 
 ## Cómo funciona

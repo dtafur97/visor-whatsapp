@@ -295,6 +295,28 @@
     if (item) openChat(state.chats.find((c) => c.id === +item.dataset.id));
   });
 
+  // ---------- Historial (gesto "Atrás" del móvil) ----------
+  // Con una sola columna, el chat (nivel 1) y la información (nivel 2) se apilan sobre la lista
+  // como pantallas. Cada nivel agrega una entrada al historial para que el botón o gesto Atrás
+  // del sistema vuelva a la pantalla anterior en lugar de salir de la página.
+  // Los anchos coinciden con los min-width de css/styles.css.
+  const singleColumn = matchMedia('(max-width: 759.98px)');
+  const infoOverlay = matchMedia('(max-width: 1099.98px)');
+  const screenDepth = () => (history.state && history.state.visorDepth) || 0;
+  function pushScreen(depth) {
+    if (screenDepth() < depth) history.pushState({ visorDepth: depth }, '');
+  }
+  function popScreensTo(depth) {
+    if (screenDepth() > depth) history.go(depth - screenDepth());
+  }
+  window.addEventListener('popstate', () => {
+    const depth = screenDepth();
+    if (depth < 2 && infoOverlay.matches && !els.info.hidden) closeInfo();
+    if (depth < 1 && singleColumn.matches) els.app.classList.remove('show-chat');
+  });
+  // Una recarga conserva history.state: se parte siempre de la lista.
+  if (screenDepth()) history.replaceState(null, '');
+
   function releaseMedia(chat) {
     for (const p of chat.mediaUrls.values()) p.then((url) => url && URL.revokeObjectURL(url), () => {});
     chat.mediaUrls.clear();
@@ -312,6 +334,7 @@
       els.welcome.hidden = false;
       els.app.classList.remove('show-chat');
       closeInfo();
+      popScreensTo(0);
       document.title = 'Visor de chats';
     }
     if (!silent) renderChatList();
@@ -337,6 +360,7 @@
     els.welcome.hidden = true;
     els.chat.hidden = false;
     els.app.classList.add('show-chat');
+    if (singleColumn.matches) pushScreen(1);
     document.title = chat.title + ' · Visor de chats';
 
     els.chatAvatar.outerHTML = avatarHtml(chat.title).replace('class="avatar"', 'class="avatar" id="chatAvatar"');
@@ -360,7 +384,10 @@
   els.chatFilter.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') { const first = els.chatList.querySelector('[data-id]'); if (first) first.click(); }
   });
-  $('btnBack').addEventListener('click', () => els.app.classList.remove('show-chat'));
+  $('btnBack').addEventListener('click', () => {
+    if (screenDepth() > 0) popScreensTo(0); // popstate quita show-chat
+    else els.app.classList.remove('show-chat');
+  });
 
   // ---------- Quién soy ----------
   function setMe(name) {
@@ -770,6 +797,22 @@
     if (e.key === 'ArrowRight') viewerStep(1);
   });
 
+  // Deslizar con un dedo para cambiar de foto (en móvil no hay flechas).
+  let swipe = null;
+  els.viewerMedia.addEventListener('touchstart', (e) => {
+    swipe = e.touches.length === 1 && !e.target.closest('video')
+      ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null;
+  }, { passive: true });
+  els.viewerMedia.addEventListener('touchmove', (e) => { if (e.touches.length > 1) swipe = null; }, { passive: true });
+  els.viewerMedia.addEventListener('touchend', (e) => {
+    if (!swipe) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipe.x;
+    const dy = t.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) viewerStep(dx < 0 ? 1 : -1);
+  });
+
   // ---------- Búsqueda ----------
   function normMap(s) {
     let out = '';
@@ -982,7 +1025,13 @@
   function openInfo() {
     els.info.hidden = false;
     els.app.classList.add('show-info');
+    if (infoOverlay.matches) pushScreen(2);
     renderInfo();
+  }
+  // Cierre pedido por el usuario: si el panel tiene entrada en el historial, se sale de ella.
+  function dismissInfo() {
+    if (screenDepth() === 2) history.back(); // popstate llama a closeInfo
+    else closeInfo();
   }
   function closeInfo() {
     els.info.hidden = true;
@@ -990,12 +1039,12 @@
     galleryObserver.disconnect();
   }
   function closeInfoIfOverlay() {
-    if (getComputedStyle(els.info).position === 'fixed') closeInfo();
+    if (getComputedStyle(els.info).position === 'fixed') dismissInfo();
   }
 
-  $('btnInfo').addEventListener('click', () => (els.info.hidden ? openInfo() : closeInfo()));
-  $('btnTitle').addEventListener('click', () => (els.info.hidden ? openInfo() : closeInfo()));
-  $('infoClose').addEventListener('click', closeInfo);
+  $('btnInfo').addEventListener('click', () => (els.info.hidden ? openInfo() : dismissInfo()));
+  $('btnTitle').addEventListener('click', () => (els.info.hidden ? openInfo() : dismissInfo()));
+  $('infoClose').addEventListener('click', dismissInfo);
   els.infoBody.addEventListener('click', (e) => {
     const me = e.target.closest('[data-me]');
     if (me) { setMe(me.dataset.me); return; }

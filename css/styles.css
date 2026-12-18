@@ -85,17 +85,20 @@ body {
   overflow: hidden;
 }
 button, input, select { font: inherit; color: inherit; }
+/* En pantallas táctiles, menos de 16px hace que iOS amplíe la página al enfocar el campo. */
+input, select { font-size: 16px; }
 button { cursor: pointer; }
 [hidden] { display: none !important; }
 a { color: var(--link); }
 svg { display: block; flex: none; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* Base táctil: controles de al menos 44px (WCAG 2.5.5); con ratón se compactan al final del archivo. */
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -103,8 +106,7 @@ svg { display: block; flex: none; }
   color: var(--muted);
   transition: background-color 0.15s, color 0.15s;
 }
-.icon-btn:hover { background: var(--hover); color: var(--text); }
-.icon-btn.sm { width: 32px; height: 32px; }
+.icon-btn.sm { width: 40px; height: 40px; }
 .icon-btn:disabled { opacity: 0.35; cursor: default; background: transparent; }
 
 .avatar {
@@ -126,30 +128,37 @@ svg { display: block; flex: none; }
 .avatar.lg { width: 96px; height: 96px; font-size: 32px; }
 
 /* ============ Layout ============ */
+/* Móvil primero: una sola columna; la lista y el chat se turnan la pantalla.
+   Los tamaños mayores se agregan al final, en "Pantallas más grandes". */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
 .app {
   display: grid;
-  grid-template-columns: minmax(300px, 380px) 1fr;
+  grid-template-columns: 1fr;
   height: 100dvh;
   max-width: 1700px;
   margin: 0 auto;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
   background: var(--panel);
-  box-shadow: var(--shadow-lg);
 }
-.app.show-info { grid-template-columns: minmax(300px, 380px) 1fr minmax(300px, 380px); }
+.app.show-chat .sidebar, .app.no-chats .sidebar { display: none; }
 
 /* ============ Sidebar ============ */
 .sidebar {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  border-right: 1px solid var(--border);
+  min-height: 0;
   background: var(--panel);
 }
 .side-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 12px 6px 18px;
+  padding: calc(10px + var(--safe-top)) 12px 6px 18px;
 }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 21px; font-weight: 700; }
 .brand-logo { color: var(--accent); }
@@ -162,7 +171,7 @@ svg { display: block; flex: none; }
   gap: 10px;
   margin: 6px 12px 8px;
   padding: 0 14px;
-  height: 38px;
+  height: 44px;
   border-radius: 10px;
   background: var(--panel-2);
   color: var(--muted);
@@ -183,7 +192,6 @@ svg { display: block; flex: none; }
   background: none;
   text-align: left;
 }
-.chat-item:hover { background: var(--hover); }
 .chat-item.active { background: var(--active); }
 .ci-body { flex: 1; min-width: 0; }
 .ci-top { display: flex; align-items: baseline; gap: 8px; }
@@ -203,20 +211,20 @@ svg { display: block; flex: none; }
   right: 8px;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 32px;
+  height: 32px;
   border: 0;
   border-radius: 50%;
   background: var(--panel);
   color: var(--muted);
-  opacity: 0;
   transform: translateY(-50%);
   transition: opacity 0.15s;
   box-shadow: var(--shadow);
 }
 .ci-close svg { width: 15px; height: 15px; }
-.chat-list li:hover .ci-close, .ci-close:focus-visible { opacity: 1; }
-.ci-close:hover { color: #e5484d; }
+.ci-close::after { content: ""; position: absolute; inset: -6px; } /* zona táctil de 44px */
+/* Sin hover, el botón de cerrar está siempre visible: se reserva su espacio. */
+.chat-list .chat-item { padding-right: 48px; }
 
 .side-empty { margin: 24px; color: var(--muted); text-align: center; font-size: 13.5px; }
 .side-foot {
@@ -224,7 +232,7 @@ svg { display: block; flex: none; }
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 12px;
+  padding: 12px 12px calc(12px + var(--safe-bottom));
   border-top: 1px solid var(--border);
   color: var(--muted);
   font-size: 12px;
@@ -232,13 +240,14 @@ svg { display: block; flex: none; }
 .side-foot svg { width: 13px; height: 13px; }
 
 /* ============ Panel principal ============ */
-.pane { position: relative; display: flex; min-width: 0; min-height: 0; flex-direction: column; background: var(--chat-bg); }
+.pane { position: relative; display: none; min-width: 0; min-height: 0; flex-direction: column; background: var(--chat-bg); }
+.app.show-chat .pane, .app.no-chats .pane { display: flex; }
 
 .welcome {
   display: grid;
   flex: 1;
   place-items: center;
-  padding: 24px;
+  padding: calc(20px + var(--safe-top)) 16px calc(20px + var(--safe-bottom));
   overflow-y: auto;
   background: var(--panel-2);
   border-bottom: 6px solid var(--accent);
@@ -247,24 +256,24 @@ svg { display: block; flex: none; }
 .welcome-logo {
   display: inline-grid;
   place-items: center;
-  width: 84px;
-  height: 84px;
+  width: 68px;
+  height: 68px;
   margin-bottom: 8px;
-  border-radius: 24px;
+  border-radius: 20px;
   background: var(--accent);
   color: #fff;
   box-shadow: 0 10px 30px color-mix(in srgb, var(--accent) 40%, transparent);
 }
-.welcome-logo svg { width: 46px; height: 46px; }
-.welcome h1 { margin: 8px 0 6px; font-size: 30px; font-weight: 300; letter-spacing: -0.01em; }
-.lead { margin: 0 auto 24px; max-width: 420px; color: var(--muted); }
+.welcome-logo svg { width: 38px; height: 38px; }
+.welcome h1 { margin: 8px 0 6px; font-size: 25px; font-weight: 300; letter-spacing: -0.01em; text-wrap: balance; }
+.lead { margin: 0 auto 20px; max-width: 420px; color: var(--muted); text-wrap: pretty; }
 
 .dropzone {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 4px;
-  padding: 30px 20px;
+  padding: 24px 16px;
   border: 2px dashed color-mix(in srgb, var(--accent) 55%, var(--border));
   border-radius: 16px;
   background: var(--panel);
@@ -272,14 +281,17 @@ svg { display: block; flex: none; }
   cursor: pointer;
   transition: border-color 0.15s, transform 0.15s, background-color 0.15s;
 }
-.dropzone:hover { border-color: var(--accent); transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+.dropzone:active { background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+/* El texto cambia según se pueda arrastrar (ratón) o solo tocar. */
+.dz-mouse { display: none; }
 .dropzone strong { color: var(--text); font-size: 16px; font-weight: 600; }
 .dz-icon { margin-bottom: 6px; color: var(--accent); }
 .dz-icon svg { width: 34px; height: 34px; }
 
 .link-btn {
-  margin-top: 14px;
-  padding: 6px 10px;
+  min-height: 44px;
+  margin-top: 10px;
+  padding: 6px 12px;
   border: 0;
   border-radius: 8px;
   background: none;
@@ -287,7 +299,6 @@ svg { display: block; flex: none; }
   font-weight: 600;
 }
 :root[data-theme="dark"] .link-btn { color: var(--accent); }
-.link-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 
 .howto {
   margin: 20px auto 0;
@@ -297,7 +308,7 @@ svg { display: block; flex: none; }
   background: var(--panel);
   text-align: left;
 }
-.howto summary { cursor: pointer; font-weight: 600; }
+.howto summary { padding: 8px 0; cursor: pointer; font-weight: 600; }
 .howto ol { margin: 10px 0 2px; padding-left: 20px; color: var(--muted); }
 .howto li { margin: 4px 0; }
 .howto b { color: var(--text); font-weight: 600; }
@@ -312,12 +323,11 @@ svg { display: block; flex: none; }
   align-items: center;
   gap: 4px;
   min-height: 60px;
-  padding: 8px 12px;
+  padding: calc(8px + var(--safe-top)) 4px 8px;
   border-bottom: 1px solid var(--border);
   background: var(--panel-2);
   z-index: 3;
 }
-.back { display: none; }
 .chat-id {
   display: flex;
   flex: 1;
@@ -335,21 +345,22 @@ svg { display: block; flex: none; }
 .chat-id-text strong { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .chat-id-text small { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
 
-.me-picker { display: flex; align-items: center; gap: 6px; margin-right: 4px; color: var(--muted); font-size: 12.5px; }
+/* En móvil "quién soy" se elige desde el banner o el panel de información. */
+.me-picker { display: none; align-items: center; gap: 6px; margin-right: 4px; color: var(--muted); font-size: 12.5px; }
 select {
   max-width: 170px;
+  min-height: 44px;
   padding: 6px 8px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--panel);
-  font-size: 13px;
 }
 
 .search-bar {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px 6px 16px;
+  padding: 6px 6px 6px 16px;
   border-bottom: 1px solid var(--border);
   background: var(--panel);
   color: var(--muted);
@@ -372,7 +383,10 @@ select {
   z-index: 3;
 }
 
+/* Contenedor: las burbujas se adaptan al ancho del panel del chat, no al de la ventana
+   (en tablet el chat es angosto aunque la ventana no lo sea). */
 .messages {
+  container: messages / inline-size;
   position: relative;
   flex: 1;
   overflow-y: auto;
@@ -385,7 +399,7 @@ select {
   background-size: 26px 26px;
   background-attachment: local;
 }
-.msg-list { padding: 8px 0 18px; }
+.msg-list { padding: 8px 0 calc(18px + var(--safe-bottom)); }
 
 .day {
   display: flex;
@@ -412,7 +426,7 @@ select {
   font-size: 12.5px;
 }
 
-.sys { display: flex; justify-content: center; margin: 8px 0; padding: 0 12%; }
+.sys { display: flex; justify-content: center; margin: 8px 0; padding: 0 6%; }
 .sys .text {
   max-width: 560px;
   padding: 6px 12px;
@@ -426,13 +440,13 @@ select {
   overflow-wrap: anywhere;
 }
 
-.msg { display: flex; padding: 0 6%; margin-top: 2px; }
+.msg { display: flex; padding: 0 10px; margin-top: 2px; }
 .msg.first { margin-top: 10px; }
 .msg.out { justify-content: flex-end; }
 
 .bubble {
   position: relative;
-  max-width: min(65%, 620px);
+  max-width: 85%;
   min-width: 80px;
   padding: 6px 8px 8px 9px;
   border-radius: var(--radius);
@@ -504,7 +518,7 @@ select {
 .media {
   position: relative;
   display: block;
-  width: min(300px, 62vw);
+  width: min(300px, 70cqi);
   aspect-ratio: var(--ar, 1);
   max-height: 420px;
   padding: 0;
@@ -568,7 +582,7 @@ select {
 .sticker-img { display: block; width: 150px; height: 150px; object-fit: contain; }
 .msg.sticker .author { padding: 2px 8px; border-radius: 8px; background: var(--bubble-in); display: inline-block; }
 
-.audio { display: flex; align-items: center; gap: 10px; min-width: min(300px, 60vw); padding: 2px 0 4px; }
+.audio { display: flex; align-items: center; gap: 10px; min-width: min(300px, 65cqi); padding: 2px 0 4px; }
 .audio-ico {
   display: grid;
   place-items: center;
@@ -586,7 +600,7 @@ select {
   display: flex;
   align-items: center;
   gap: 10px;
-  width: min(320px, 62vw);
+  width: min(320px, 70cqi);
   margin: 2px 0;
   padding: 10px;
   border: 0;
@@ -613,8 +627,8 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 
 .fab {
   position: absolute;
-  right: 22px;
-  bottom: 22px;
+  right: 14px;
+  bottom: calc(14px + var(--safe-bottom));
   display: grid;
   place-items: center;
   width: 44px;
@@ -626,14 +640,16 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
   z-index: 4;
 }
-.fab:hover { color: var(--text); }
 
 /* ============ Panel de información ============ */
+/* En móvil y tablet se superpone al chat; en escritorio es una tercera columna. */
 .info {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
   display: flex;
   min-width: 0;
   flex-direction: column;
-  border-left: 1px solid var(--border);
   background: var(--panel-2);
 }
 .info-head {
@@ -641,11 +657,16 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   align-items: center;
   gap: 12px;
   min-height: 60px;
-  padding: 8px 12px;
+  padding: calc(8px + var(--safe-top)) calc(12px + env(safe-area-inset-right, 0px)) 8px calc(12px + env(safe-area-inset-left, 0px));
   background: var(--panel);
   font-weight: 600;
 }
-.info-body { flex: 1; overflow-y: auto; }
+.info-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 env(safe-area-inset-right, 0px) var(--safe-bottom) env(safe-area-inset-left, 0px);
+}
 .info-card { margin-bottom: 8px; padding: 18px 20px; background: var(--panel); }
 .info-card h3 { margin: 0 0 12px; color: var(--muted); font-size: 13px; font-weight: 500; }
 .info-hero { display: flex; flex-direction: column; align-items: center; text-align: center; }
@@ -672,9 +693,10 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   border-radius: 14px;
   background: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 13px;
+  position: relative;
 }
-.person button:hover { border-color: var(--accent); color: var(--text); }
+.person button::after { content: ""; position: absolute; inset: -8px -4px; } /* zona táctil */
 
 .gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
 .thumb {
@@ -722,17 +744,23 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 .viewer::backdrop { background: rgba(0, 0, 0, 0.6); }
 .viewer .icon-btn { color: #c9d1d5; }
 .viewer .icon-btn:hover { background: rgba(255, 255, 255, 0.1); color: #fff; }
-.viewer-head { display: flex; align-items: center; gap: 4px; padding: 10px 14px; }
+.viewer-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: calc(10px + var(--safe-top)) calc(8px + env(safe-area-inset-right, 0px)) 10px calc(14px + env(safe-area-inset-left, 0px));
+}
 .viewer-who { display: flex; flex: 1; min-width: 0; flex-direction: column; }
 .viewer-who small { color: #9aa6ac; }
 .viewer-count { margin-right: 8px; color: #9aa6ac; font-size: 13px; }
 .viewer-stage { position: relative; display: flex; flex: 1; min-height: 0; align-items: center; justify-content: center; }
-.viewer-media { display: grid; place-items: center; width: 100%; height: 100%; padding: 0 64px 16px; }
+/* touch-action: el deslizamiento horizontal cambia de foto (app.js); el pellizco sigue haciendo zoom. */
+.viewer-media { display: grid; place-items: center; width: 100%; height: 100%; padding: 0 0 12px; touch-action: pan-y pinch-zoom; }
 .viewer-media img, .viewer-media video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
 .viewer-nav {
   position: absolute;
   top: 50%;
-  display: grid;
+  display: none;
   place-items: center;
   width: 46px;
   height: 46px;
@@ -747,7 +775,15 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 .viewer-nav:disabled { opacity: 0.2; cursor: default; }
 .viewer-nav.prev { left: 12px; }
 .viewer-nav.next { right: 12px; }
-.viewer-caption { margin: 0; padding: 4px 20px 20px; text-align: center; white-space: pre-wrap; }
+.viewer-caption {
+  max-height: 30dvh;
+  margin: 0;
+  padding: 4px 20px calc(20px + var(--safe-bottom));
+  overflow-y: auto;
+  text-align: center;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 
 /* ============ Overlays ============ */
 .drop-overlay {
@@ -766,11 +802,12 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   flex-direction: column;
   align-items: center;
   gap: 12px;
-  padding: 50px 70px;
+  padding: 36px 28px;
   border: 3px dashed var(--accent);
   border-radius: 24px;
   background: var(--panel);
-  font-size: 19px;
+  font-size: 17px;
+  text-align: center;
   font-weight: 600;
   box-shadow: var(--shadow-lg);
 }
@@ -801,7 +838,7 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(24px + var(--safe-bottom));
   z-index: 110;
   display: flex;
   flex-direction: column;
@@ -823,26 +860,65 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 .toast.error { background: #b42318; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
-/* ============ Responsive ============ */
-@media (max-width: 1100px) {
-  .app.show-info { grid-template-columns: minmax(280px, 340px) 1fr; }
-  .info { position: fixed; top: 0; right: 0; bottom: 0; width: min(380px, 100vw); z-index: 20; box-shadow: var(--shadow-lg); }
+/* ============ Chat ancho ============ */
+@container messages (min-width: 600px) {
+  .msg { padding: 0 6%; }
+  .sys { padding: 0 12%; }
+  .bubble { max-width: min(65%, 620px); }
 }
 
-@media (max-width: 760px) {
-  .app, .app.show-info { grid-template-columns: 1fr; }
-  .pane { display: none; }
-  .app.show-chat .sidebar { display: none; }
-  .app.show-chat .pane, .app.no-chats .pane { display: flex; }
-  .app.no-chats .sidebar { display: none; }
-  .back { display: inline-grid; }
-  .me-picker { display: none; }
-  .msg { padding: 0 10px; }
-  .bubble { max-width: 85%; }
-  .sys { padding: 0 6%; }
-  .viewer-media { padding: 0 0 12px; }
-  .viewer-nav { display: none; }
-  .ci-close { opacity: 1; }
+/* ============ Ratón y trackpad ============ */
+/* Hover y tamaños compactos solo donde hay puntero fino: en táctil el hover se "pega". */
+@media (hover: hover) and (pointer: fine) {
+  input, select { font-size: inherit; }
+  select { min-height: 0; font-size: 13px; }
+  .icon-btn { width: 40px; height: 40px; }
+  .icon-btn.sm { width: 32px; height: 32px; }
+  .side-search { height: 38px; }
+  .link-btn { min-height: 0; }
+  .howto summary { padding: 0; }
+  .icon-btn:hover { background: var(--hover); color: var(--text); }
+  .chat-item:hover { background: var(--hover); }
+  .chat-list .chat-item { padding-right: 10px; }
+  .ci-close { width: 26px; height: 26px; opacity: 0; }
+  .chat-list li:hover .ci-close, .ci-close:focus-visible { opacity: 1; }
+  .ci-close:hover { color: #e5484d; }
+  .dropzone:hover { border-color: var(--accent); transform: translateY(-1px); background: color-mix(in srgb, var(--accent) 6%, var(--panel)); }
+  .dz-touch { display: none; }
+  .dz-mouse { display: inline; }
+  .link-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .fab:hover { color: var(--text); }
+  .person button { font-size: 12px; }
+  .person button:hover { border-color: var(--accent); color: var(--text); }
+}
+
+/* ============ Pantallas más grandes ============ */
+/* Tablet: lista y chat lado a lado; la información se superpone a la derecha. */
+@media (min-width: 760px) {
+  .app { grid-template-columns: minmax(280px, 340px) 1fr; }
+  .sidebar { border-right: 1px solid var(--border); }
+  .pane, .app.show-chat .sidebar, .app.no-chats .sidebar { display: flex; }
+  .back { display: none; }
+  .me-picker { display: flex; }
+  .chat-head { padding-left: 12px; padding-right: 12px; }
+  .welcome { padding: 24px; }
+  .welcome-logo { width: 84px; height: 84px; border-radius: 24px; }
+  .welcome-logo svg { width: 46px; height: 46px; }
+  .welcome h1 { font-size: 30px; }
+  .lead { margin-bottom: 24px; }
+  .dropzone { padding: 30px 20px; }
+  .fab { right: 22px; bottom: calc(22px + var(--safe-bottom)); }
+  .info { left: auto; width: 380px; border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); }
+  .viewer-media { padding: 0 64px 16px; }
+  .viewer-nav { display: grid; }
+  .drop-box { padding: 50px 70px; font-size: 19px; }
+}
+
+/* Escritorio: la información pasa a ser una tercera columna. */
+@media (min-width: 1100px) {
+  .app { grid-template-columns: minmax(300px, 380px) 1fr; box-shadow: var(--shadow-lg); }
+  .app.show-info { grid-template-columns: minmax(300px, 380px) 1fr minmax(300px, 380px); }
+  .info { position: static; width: auto; box-shadow: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
