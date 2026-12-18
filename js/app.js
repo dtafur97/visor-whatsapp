@@ -20,6 +20,7 @@
     info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>',
     plus: '<path d="M12 5v14M5 12h14"/>',
     moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/>',
+    dots: '<circle cx="12" cy="5" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.7" fill="currentColor" stroke="none"/>',
     sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
     back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     up: '<path d="m18 15-6-6-6 6"/>',
@@ -100,15 +101,18 @@
     return document.documentElement.dataset.theme ||
       (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
   }
+  // Hay un botón en la lista y otro en la bienvenida (la lista no se ve ahí en el teléfono).
+  const themeButtons = document.querySelectorAll('[data-theme-toggle]');
   function paintThemeButton() {
-    els.btnTheme.innerHTML = icon(currentTheme() === 'dark' ? 'sun' : 'moon');
+    const html = icon(currentTheme() === 'dark' ? 'sun' : 'moon');
+    themeButtons.forEach((b) => { b.innerHTML = html; });
   }
-  els.btnTheme.addEventListener('click', () => {
+  themeButtons.forEach((b) => b.addEventListener('click', () => {
     const next = currentTheme() === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     store.set('visor:theme', next);
     paintThemeButton();
-  });
+  }));
   paintThemeButton();
 
   // ---------- Carga de archivos ----------
@@ -951,6 +955,98 @@
     jumpTo(lo);
   });
 
+  // ---------- Menú ⋮ (chat angosto) ----------
+  // Popover nativo abierto con command="toggle-popover"; popovertarget donde no hay invocadores
+  // y una clase .open donde no hay popover (como el de "Ir a fecha").
+  const moreMenu = $('moreMenu');
+  const btnMore = $('btnMore');
+  const moreItems = () => [...moreMenu.querySelectorAll('[data-cmd]')];
+  const isMoreOpen = () => (popoverSupported ? moreMenu.matches(':popover-open') : moreMenu.classList.contains('open'));
+  let morePointer = false; // abierto con dedo o ratón: no se enfoca el primer elemento
+
+  function onMoreToggle(open) {
+    btnMore.setAttribute('aria-expanded', String(open));
+    if (open) {
+      if (!CSS.supports('position-area: block-end')) placeMore();
+      if (!morePointer) moreItems()[0].focus();
+    }
+    morePointer = false;
+  }
+  // Sin anclaje CSS: se coloca bajo el botón, alineado a su borde derecho.
+  function placeMore() {
+    const r = btnMore.getBoundingClientRect();
+    moreMenu.style.top = r.bottom + 4 + 'px';
+    moreMenu.style.right = Math.max(8, innerWidth - r.right) + 'px';
+  }
+  function closeMore() {
+    btnMore.focus();
+    if (popoverSupported) { try { moreMenu.hidePopover(); } catch { /* ya cerrado */ } }
+    else if (isMoreOpen()) { moreMenu.classList.remove('open'); onMoreToggle(false); }
+  }
+
+  if (popoverSupported) {
+    if (!('command' in HTMLButtonElement.prototype)) btnMore.setAttribute('popovertarget', 'moreMenu');
+    moreMenu.addEventListener('toggle', (e) => onMoreToggle(e.newState === 'open'));
+  } else {
+    btnMore.addEventListener('click', () => onMoreToggle(moreMenu.classList.toggle('open')));
+    document.addEventListener('click', (e) => {
+      if (isMoreOpen() && !moreMenu.contains(e.target) && !btnMore.contains(e.target)) closeMore();
+    });
+  }
+  btnMore.addEventListener('pointerdown', () => { morePointer = true; });
+  btnMore.addEventListener('keydown', (e) => {
+    if (e.key !== 'ArrowDown') return;
+    e.preventDefault();
+    if (isMoreOpen()) moreItems()[0].focus();
+    else btnMore.click();
+  });
+
+  // Flechas, Inicio y Fin entre opciones. Con focusgroup nativo lo hace el navegador.
+  if (!('focusGroup' in HTMLElement.prototype)) {
+    const list = moreMenu.querySelector('[focusgroup]');
+    list.setAttribute('role', 'menu');
+    moreItems().forEach((b) => b.setAttribute('role', 'menuitem'));
+    list.addEventListener('keydown', (e) => {
+      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(e.key)) return;
+      const items = moreItems();
+      const cur = items.indexOf(document.activeElement);
+      if (cur < 0) return;
+      const next = e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1
+        : (cur + (e.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length;
+      e.preventDefault();
+      items[next].focus({ preventScroll: true });
+    });
+  }
+  moreMenu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !popoverSupported) closeMore();
+  });
+  // El puntero sobre una opción la enfoca, para que hover y foco sean la misma.
+  moreMenu.addEventListener('pointermove', (e) => {
+    const item = e.target.closest('[data-cmd]');
+    if (item && e.pointerType === 'mouse' && document.activeElement !== item) item.focus({ preventScroll: true });
+  });
+  // Tab fuera del menú lo cierra.
+  document.addEventListener('focusin', (e) => {
+    if (isMoreOpen() && !moreMenu.contains(e.target) && e.target !== btnMore) {
+      if (popoverSupported) moreMenu.hidePopover(); else { moreMenu.classList.remove('open'); onMoreToggle(false); }
+    }
+  });
+
+  moreMenu.addEventListener('click', (e) => {
+    const item = e.target.closest('[data-cmd]');
+    if (!item) return;
+    closeMore();
+    if (item.dataset.cmd === 'info') {
+      if (els.info.hidden) openInfo();
+    } else if (popoverSupported) {
+      els.datePop.showPopover();
+      els.dateInput.focus();
+    } else {
+      els.datePop.classList.add('open');
+      els.dateInput.focus();
+    }
+  });
+
   // ---------- Panel de información ----------
   function computeStats(chat) {
     const media = { image: 0, video: 0, voice: 0, audio: 0, sticker: 0, document: 0, omitted: 0 };
@@ -980,7 +1076,8 @@
       return '<li class="person">' + avatarHtml(p.name, 'sm') +
         '<div class="person-body"><div class="person-name"><span>' + esc(p.name) + '</span>' + (isMe ? '<span class="tag">Tú</span>' : '') + '</div>' +
         '<small>' + F.num(p.count) + ' mensajes · ' + pct + ' %</small></div>' +
-        (isMe ? '' : '<button type="button" data-me="' + esc(p.name) + '">Soy yo</button>') + '</li>';
+        (isMe ? '<button type="button" data-me="">No soy yo</button>'
+          : '<button type="button" data-me="' + esc(p.name) + '">Soy yo</button>') + '</li>';
     }).join('');
 
     const list = mediaList(chat);

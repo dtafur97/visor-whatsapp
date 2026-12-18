@@ -23,7 +23,7 @@
       <header class="side-head">
         <div class="brand"><span class="brand-logo" data-icon="logo"></span><span>Chats</span></div>
         <div class="head-actions">
-          <button type="button" class="icon-btn" id="btnTheme" aria-label="Cambiar tema claro/oscuro" title="Cambiar tema"><span data-icon="moon"></span></button>
+          <button type="button" class="icon-btn" id="btnTheme" data-theme-toggle aria-label="Cambiar tema claro/oscuro" title="Cambiar tema"></button>
           <button type="button" class="icon-btn" id="btnAdd" aria-label="Abrir exportación" title="Abrir exportación (.zip o .txt)"><span data-icon="plus"></span></button>
         </div>
       </header>
@@ -39,6 +39,8 @@
     <main class="pane">
       <!-- Pantalla de bienvenida -->
       <section class="welcome" id="welcome">
+        <!-- En el teléfono la lista (con su botón de tema) no se ve en la bienvenida. -->
+        <button type="button" class="icon-btn welcome-theme" data-theme-toggle aria-label="Cambiar tema claro/oscuro" title="Cambiar tema"></button>
         <div class="welcome-card">
           <div class="welcome-logo" data-icon="logo"></div>
           <h1>Visor de chats</h1>
@@ -82,9 +84,18 @@
             <span>Yo soy</span>
             <select id="meSelect"></select>
           </label>
-          <button type="button" class="icon-btn" id="btnDate" popovertarget="datePop" aria-label="Ir a una fecha" title="Ir a una fecha"><span data-icon="calendar"></span></button>
+          <button type="button" class="icon-btn wide-only" id="btnDate" popovertarget="datePop" aria-label="Ir a una fecha" title="Ir a una fecha"><span data-icon="calendar"></span></button>
           <button type="button" class="icon-btn" id="btnSearch" aria-label="Buscar en el chat" title="Buscar (Ctrl+F)"><span data-icon="search"></span></button>
-          <button type="button" class="icon-btn" id="btnInfo" aria-label="Información del chat" title="Información"><span data-icon="info"></span></button>
+          <button type="button" class="icon-btn wide-only" id="btnInfo" aria-label="Información del chat" title="Información"><span data-icon="info"></span></button>
+          <!-- Chat angosto: "Ir a una fecha" e "Información" pasan a este menú. -->
+          <button type="button" class="icon-btn more-btn" id="btnMore" aria-label="Más opciones" title="Más opciones"
+            aria-haspopup="menu" aria-expanded="false" commandfor="moreMenu" command="toggle-popover"><span data-icon="dots"></span></button>
+          <div class="menu-pop" id="moreMenu" popover="auto">
+            <div class="menu-list" focusgroup="menu nomemory" aria-labelledby="btnMore">
+              <button type="button" data-cmd="date"><span data-icon="calendar"></span>Ir a una fecha</button>
+              <button type="button" data-cmd="info"><span data-icon="info"></span>Información del chat</button>
+            </div>
+          </div>
         </header>
 
         <div class="search-bar" id="searchBar" hidden>

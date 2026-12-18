@@ -244,6 +244,7 @@ svg { display: block; flex: none; }
 .app.show-chat .pane, .app.no-chats .pane { display: flex; }
 
 .welcome {
+  position: relative;
   display: grid;
   flex: 1;
   place-items: center;
@@ -253,6 +254,7 @@ svg { display: block; flex: none; }
   border-bottom: 6px solid var(--accent);
 }
 .welcome-card { width: min(520px, 100%); text-align: center; }
+.welcome-theme { position: absolute; top: calc(8px + var(--safe-top)); right: 8px; }
 .welcome-logo {
   display: inline-grid;
   place-items: center;
@@ -316,7 +318,8 @@ svg { display: block; flex: none; }
 .privacy svg { width: 14px; height: 14px; }
 
 /* ============ Chat ============ */
-.chat { position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; }
+/* Contenedor: la cabecera decide qué botones caben según el ancho del chat, no de la ventana. */
+.chat { container: chat / inline-size; position: relative; display: flex; flex: 1; min-height: 0; flex-direction: column; }
 
 .chat-head {
   display: flex;
@@ -344,6 +347,54 @@ svg { display: block; flex: none; }
 .chat-id-text { display: flex; min-width: 0; flex-direction: column; }
 .chat-id-text strong { overflow: hidden; font-size: 16px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .chat-id-text small { overflow: hidden; color: var(--muted); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+
+/* En un chat angosto, "Ir a una fecha" e "Información" viven en el menú ⋮. */
+.chat-head .wide-only { display: none; }
+
+.menu-pop {
+  display: none;
+  min-width: 220px;
+  margin: 0;
+  padding: 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--text);
+  box-shadow: var(--shadow-lg);
+}
+.menu-pop:popover-open { display: block; }
+.menu-pop.open { display: block; position: fixed; z-index: 50; }
+/* Bajo el botón ⋮ y hacia la izquierda; se voltea si no cabe. Sin anclaje CSS lo coloca app.js. */
+#btnMore { anchor-name: --more-btn; }
+@supports (position-area: block-end) {
+  .menu-pop {
+    position-anchor: --more-btn;
+    position-area: block-end span-inline-start;
+    position-try-fallbacks: flip-block, flip-inline;
+    inset: auto;
+    margin-top: 4px;
+  }
+}
+@supports not (position-area: block-end) {
+  .menu-pop { position: fixed; inset: auto; }
+}
+.menu-list { display: flex; flex-direction: column; }
+.menu-list button {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-size: 15px;
+  text-align: left;
+  white-space: nowrap;
+}
+.menu-list button:active { background: var(--active); }
+.menu-list button:focus-visible { outline-offset: -2px; }
+.menu-list svg { width: 20px; height: 20px; color: var(--muted); }
 
 /* En móvil "quién soy" se elige desde el banner o el panel de información. */
 .me-picker { display: none; align-items: center; gap: 6px; margin-right: 4px; color: var(--muted); font-size: 12.5px; }
@@ -757,24 +808,24 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 /* touch-action: el deslizamiento horizontal cambia de foto (app.js); el pellizco sigue haciendo zoom. */
 .viewer-media { display: grid; place-items: center; width: 100%; height: 100%; padding: 0 0 12px; touch-action: pan-y pinch-zoom; }
 .viewer-media img, .viewer-media video { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 4px; }
+/* En móvil las flechas se superponen a la foto; deslizar el dedo también funciona. */
 .viewer-nav {
   position: absolute;
   top: 50%;
-  display: none;
+  display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(0, 0, 0, 0.45);
   color: #fff;
   transform: translateY(-50%);
   z-index: 1;
 }
-.viewer-nav:hover { background: rgba(255, 255, 255, 0.2); }
 .viewer-nav:disabled { opacity: 0.2; cursor: default; }
-.viewer-nav.prev { left: 12px; }
-.viewer-nav.next { right: 12px; }
+.viewer-nav.prev { left: 6px; }
+.viewer-nav.next { right: 6px; }
 .viewer-caption {
   max-height: 30dvh;
   margin: 0;
@@ -861,6 +912,13 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
 @keyframes toast-in { from { opacity: 0; transform: translateY(8px); } }
 
 /* ============ Chat ancho ============ */
+@container chat (min-width: 480px) {
+  .chat-head .wide-only { display: inline-grid; }
+  .chat-head .more-btn { display: none; }
+}
+@container chat (min-width: 680px) {
+  .me-picker { display: flex; }
+}
 @container messages (min-width: 600px) {
   .msg { padding: 0 6%; }
   .sys { padding: 0 12%; }
@@ -888,6 +946,8 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   .dz-mouse { display: inline; }
   .link-btn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
   .fab:hover { color: var(--text); }
+  .menu-list button:hover { background: var(--hover); }
+  .viewer-nav:not(:disabled):hover { background: rgba(255, 255, 255, 0.2); }
   .person button { font-size: 12px; }
   .person button:hover { border-color: var(--accent); color: var(--text); }
 }
@@ -898,8 +958,7 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   .app { grid-template-columns: minmax(280px, 340px) 1fr; }
   .sidebar { border-right: 1px solid var(--border); }
   .pane, .app.show-chat .sidebar, .app.no-chats .sidebar { display: flex; }
-  .back { display: none; }
-  .me-picker { display: flex; }
+  .back, .welcome-theme { display: none; }
   .chat-head { padding-left: 12px; padding-right: 12px; }
   .welcome { padding: 24px; }
   .welcome-logo { width: 84px; height: 84px; border-radius: 24px; }
@@ -910,7 +969,9 @@ mark.hl { border-radius: 3px; background: var(--mark); color: inherit; padding: 
   .fab { right: 22px; bottom: calc(22px + var(--safe-bottom)); }
   .info { left: auto; width: 380px; border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); }
   .viewer-media { padding: 0 64px 16px; }
-  .viewer-nav { display: grid; }
+  .viewer-nav { width: 46px; height: 46px; background: rgba(255, 255, 255, 0.1); }
+  .viewer-nav.prev { left: 12px; }
+  .viewer-nav.next { right: 12px; }
   .drop-box { padding: 50px 70px; font-size: 19px; }
 }
 
